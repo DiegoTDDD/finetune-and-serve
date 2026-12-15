@@ -14,6 +14,7 @@ import random
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
+from typing import cast
 
 import torch
 import torch.nn.functional as F
@@ -136,7 +137,8 @@ def train(
             task_type="CAUSAL_LM",
         ),
     )
-    causal_lm = peft_model.base_model.model
+    # nn.Module.__getattr__ is typed Tensor | Module; this attribute is the wrapped causal LM.
+    causal_lm = cast(torch.nn.Module, peft_model.base_model.model)
     params = [p for p in peft_model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW(params, lr=cfg.lr, weight_decay=0.0)
 
@@ -192,7 +194,7 @@ def train(
     history["val_loss"].append({"step": step, "loss": round(val, 4)})
     log(f"val loss after training {val:.4f}")
     out.mkdir(parents=True, exist_ok=True)
-    peft_model.save_pretrained(out / "adapter")
+    peft_model.save_pretrained(str(out / "adapter"))
     summary = {
         "config": asdict(cfg),
         "train_examples": len(enc_train),
