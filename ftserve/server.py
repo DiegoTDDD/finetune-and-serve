@@ -118,5 +118,5 @@ def serve(
             proc.wait(timeout=30)
         except subprocess.TimeoutExpired:
             proc.kill()
-        if log_file:
+        if not isinstance(log, int):
             log.close()

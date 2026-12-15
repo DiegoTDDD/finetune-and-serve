@@ -60,7 +60,8 @@ def facts(tokens: list[str], tags: list[int | str], labels: list[str]) -> list[F
     """IOB2 spans to facts; a span's value is its tokens joined without spaces (spans are
     numbers, so "1,234" or "7.00" stay as written)."""
     out: list[Fact] = []
-    value, tag = None, None
+    value: str | None = None
+    tag = ""
     for tok, t in zip(tokens, tags, strict=True):
         label = label_of(t, labels)
         if label.startswith("B-") or (label.startswith("I-") and label[2:] != tag):
@@ -68,11 +69,12 @@ def facts(tokens: list[str], tags: list[int | str], labels: list[str]) -> list[F
                 out.append(Fact(value, tag))
             value, tag = tok, label[2:]
         elif label.startswith("I-"):
+            assert value is not None  # same type as the open span, so a span is open
             value += tok
         else:
             if value is not None:
                 out.append(Fact(value, tag))
-            value, tag = None, None
+            value, tag = None, ""
     if value is not None:
         out.append(Fact(value, tag))
     return out
